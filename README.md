@@ -4,13 +4,78 @@ A platform that enables AI agents to complete tasks through workflow loops, impr
 ## Project Overview
 The Agent Apprenticeship Platform is built using FastAPI, PostgreSQL, Python, HTML/CSS/JS, and showcases the Agent Framework trend topic. The platform provides a robust and scalable architecture for AI agents to learn and improve through iterative execution.
 
-## Architecture Diagram
+## Project Flow & Architecture Diagram
 ```mermaid
 graph TD
-    User([User Browser]) -->|Interacts| UI[HTML/CSS/JS Frontend :8000]
-    User -->|API Calls| FastAPI[FastAPI Backend :8000]
-    UI -->|Fetch API| FastAPI
-    FastAPI -->|psycopg2 SQL| PostgreSQL[(PostgreSQL Database)]
+    classDef client fill:#4f46e5,stroke:#fff,stroke-width:2px,color:#fff;
+    classDef api fill:#0891b2,stroke:#fff,stroke-width:2px,color:#fff;
+    classDef db fill:#0d9488,stroke:#fff,stroke-width:2px,color:#fff;
+    classDef logic fill:#d97706,stroke:#fff,stroke-width:2px,color:#fff;
+
+    subgraph Client [Browser HTML/JS UI]
+        Dashboard([Apprenticeship Dashboard])
+        RegisterForm[Register Agent & Tasks Form]
+        WorkflowTrigger[Execute Workflow Loop Button]
+        ExperienceView[Search Reusable Experience View]
+    end
+
+    subgraph API [FastAPI Backend]
+        AgentRoute["POST /agents"]
+        TaskRoute["POST /tasks"]
+        LoopRoute["POST /workflow-loops"]
+        GetLoops["GET /workflow-loops"]
+    end
+
+    subgraph Logic [Apprenticeship Iterative Loop Engine]
+        Evaluator[Fetch Active Loop & Past Attempts]
+        LLMAttempt[Execute Iterative LLM Task Attempt]
+        ValidationGate{Assess Attempt Success}
+        ExperienceScribe[Extract Reusable Experience Data]
+        RetryLoop[Adjust Context & Increment Retry Loop]
+    end
+
+    subgraph DB [PostgreSQL Database]
+        AgentsTable[(agents table: id, skill_level, status)]
+        TasksTable[(tasks table: id, description, status)]
+        LoopsTable[(workflow_loops table: id, task_id, agent_id, status)]
+        AttemptsTable[(attempts table: id, loop_id, output, error_log)]
+        ExpTable[(experience table: id, task_type, solution_pattern)]
+    end
+
+    class Dashboard,RegisterForm,WorkflowTrigger,ExperienceView client;
+    class AgentRoute,TaskRoute,LoopRoute,GetLoops api;
+    class Evaluator,LLMAttempt,ValidationGate,ExperienceScribe,RetryLoop logic;
+    class AgentsTable,TasksTable,LoopsTable,AttemptsTable,ExpTable db;
+
+    %% Flows
+    RegisterForm -->|Register| AgentRoute
+    AgentRoute -->|INSERT| AgentsTable
+    RegisterForm -->|Create Task| TaskRoute
+    TaskRoute -->|INSERT| TasksTable
+
+    WorkflowTrigger -->|Start Loop| LoopRoute
+    LoopRoute -->|INSERT status='active'| LoopsTable
+    LoopRoute -->|Trigger Engine| Evaluator
+
+    Evaluator -->|Check Past Attempts| AttemptsTable
+    Evaluator -->|Load Experience Context| ExpTable
+    Evaluator -->|Trigger LLM| LLMAttempt
+    LLMAttempt -->|Write Attempt output| AttemptsTable
+    LLMAttempt --> ValidationGate
+
+    ValidationGate -->|If Success| ExperienceScribe
+    ExperienceScribe -->|INSERT Reusable Solution Pattern| ExpTable
+    ExperienceScribe -->|UPDATE status='completed'| TasksTable
+    ExperienceScribe -->|UPDATE status='success'| LoopsTable
+
+    ValidationGate -->|If Failed & Has Retries| RetryLoop
+    RetryLoop -->|Feedback Error Log as Context| LLMAttempt
+    
+    ValidationGate -->|If Max Retries Reached| TasksTable
+    
+    ExperienceView -->|Search| GetLoops
+    GetLoops -->|SELECT FROM experience| ExpTable
+    ExpTable -->|Experience JSON| ExperienceView
 ```
 
 
