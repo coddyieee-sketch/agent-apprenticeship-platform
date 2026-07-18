@@ -4,6 +4,16 @@ A platform that enables AI agents to complete tasks through workflow loops, impr
 ## Project Overview
 The Agent Apprenticeship Platform is built using FastAPI, PostgreSQL, Python, HTML/CSS/JS, and showcases the Agent Framework trend topic. The platform provides a robust and scalable architecture for AI agents to learn and improve through iterative execution.
 
+## Architecture Diagram
+```mermaid
+graph TD
+    User([User Browser]) -->|Interacts| UI[HTML/CSS/JS Frontend :8000]
+    User -->|API Calls| FastAPI[FastAPI Backend :8000]
+    UI -->|Fetch API| FastAPI
+    FastAPI -->|psycopg2 SQL| PostgreSQL[(PostgreSQL Database)]
+```
+
+
 ## Setup Instructions
 To set up the project, follow these steps:
 
